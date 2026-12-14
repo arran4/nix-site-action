@@ -1,5 +1,8 @@
 { pkgs }: {
-  demo = pkgs.runCommand "demo-1.0" {
+  demo = pkgs.stdenvNoCC.mkDerivation {
+    pname = "demo";
+    dontUnpack = true;
+    installPhase = "mkdir -p $out";
     meta = {
       description = "Fixture package";
       license = pkgs.lib.licenses.mit;
@@ -8,5 +11,5 @@
       broken = pkgs.stdenv.hostPlatform.system == "aarch64-linux";
     };
     version = "1.0";
-  } "mkdir -p $out";
+  };
 }

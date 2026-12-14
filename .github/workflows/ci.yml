@@ -37,7 +37,29 @@ jobs:
         run: |
           bash catalogue.sh
           jq -e 'length == 0' empty-public/packages.json
+      - uses: actions/checkout@v7
+        with:
+          repository: arran4/nix-packages
+          path: real-receiver
+          persist-credentials: false
+      - name: Evaluate the real reference receiver
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          SOURCE: real-receiver
+          OUTPUT: receiver-public
+          REPOSITORY: https://github.com/arran4/nix-packages
+          REF: ''
+          BASE_URL: ''
+          TITLE: Reference package catalogue
+          NIXPKGS: github:NixOS/nixpkgs/nixos-unstable
+          SYSTEMS: '["x86_64-linux","aarch64-linux"]'
+        run: |
+          bash catalogue.sh
+          jq -e 'type == "array" and length > 0' receiver-public/packages.json
       - uses: actions/upload-artifact@v4
         with:
           name: catalogue-preview
-          path: public
+          path: |
+            public
+            empty-public
+            receiver-public

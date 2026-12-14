@@ -1,0 +1,65 @@
+name: Verify catalogue action
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s site -p 'test_*.py'
+      - run: bash -n catalogue.sh
+      - uses: ./
+        with:
+          source: testdata/demo
+          output: public
+      - run: |
+          cat public/packages.json
+          jq -e 'length == 1 and .[0].name == "demo" and .[0].systems["aarch64-linux"].broken == true' public/packages.json
+          test -s public/packages/demo/index.html
+      - name: Check empty package set
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          SOURCE: testdata/empty
+          OUTPUT: empty-public
+          REPOSITORY: https://github.com/arran4/nix-site-action
+          REF: ''
+          BASE_URL: ''
+          TITLE: Empty catalogue
+          NIXPKGS: github:NixOS/nixpkgs/nixos-unstable
+          SYSTEMS: '["x86_64-linux"]'
+        run: |
+          bash catalogue.sh
+          jq -e 'length == 0' empty-public/packages.json
+      - uses: actions/checkout@v7
+        with:
+          repository: arran4/nix-packages
+          path: real-receiver
+          persist-credentials: false
+      - name: Evaluate the real reference receiver
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          SOURCE: real-receiver
+          OUTPUT: receiver-public
+          REPOSITORY: https://github.com/arran4/nix-packages
+          REF: ''
+          BASE_URL: ''
+          TITLE: Reference package catalogue
+          NIXPKGS: github:NixOS/nixpkgs/nixos-unstable
+          SYSTEMS: '["x86_64-linux","aarch64-linux"]'
+        run: |
+          bash catalogue.sh
+          jq -e 'type == "array" and length > 0' receiver-public/packages.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-preview
+          path: |
+            public
+            empty-public
+            receiver-public

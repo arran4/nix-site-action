@@ -1,0 +1,45 @@
+name: Nix package catalogue
+description: Generate a searchable static catalogue from a Nix package set.
+branding:
+  icon: package
+  color: blue
+inputs:
+  repository:
+    description: Public GitHub source repository URL
+    default: ${{ github.server_url }}/${{ github.repository }}
+  ref:
+    description: Full source commit SHA (defaults to the checked-out commit)
+    default: ''
+  base-url:
+    description: Public site URL
+    default: ''
+  source:
+    description: Package checkout relative to workspace, containing default.nix
+    default: .
+  output:
+    description: Empty output directory relative to workspace
+    default: public
+  title:
+    description: Site title
+    default: Nix packages
+  nixpkgs:
+    description: Nixpkgs flake reference or exact revision
+    default: github:NixOS/nixpkgs/nixos-unstable
+  systems:
+    description: JSON array of systems to evaluate
+    default: '["x86_64-linux","aarch64-linux"]'
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@v32.1.0
+    - shell: bash
+      env:
+        SOURCE: ${{ inputs.source }}
+        OUTPUT: ${{ inputs.output }}
+        REPOSITORY: ${{ inputs.repository }}
+        REF: ${{ inputs.ref }}
+        BASE_URL: ${{ inputs.base-url }}
+        TITLE: ${{ inputs.title }}
+        NIXPKGS: ${{ inputs.nixpkgs }}
+        SYSTEMS: ${{ inputs.systems }}
+      run: bash "$GITHUB_ACTION_PATH/catalogue.sh"

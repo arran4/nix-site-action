@@ -1,0 +1,40 @@
+name: Publish stable action
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s site -p 'test_*.py'
+      - uses: ./
+        with:
+          source: testdata/demo
+      - run: jq -e 'length == 1 and .[0].name == "demo"' public/packages.json
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --generate-notes --latest
+          fi
+          latest=$(gh release view --json tagName --jq .tagName)
+          [[ "$latest" == "$tag" ]]
+          git tag -f latest "$(git rev-parse HEAD)"
+          git push origin refs/tags/latest --force

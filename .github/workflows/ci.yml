@@ -20,6 +20,7 @@ jobs:
           source: testdata/demo
           output: public
       - run: |
+          cat public/packages.json
           jq -e 'length == 1 and .[0].name == "demo" and .[0].systems["aarch64-linux"].broken == true' public/packages.json
           test -s public/packages/demo/index.html
       - name: Check empty package set

@@ -2,11 +2,11 @@
 let
   evaluate = system:
     let
-      # Relax eligibility only to inspect metadata; installation remains subject
-      # to the consumer's normal Nixpkgs configuration.
+      # Inspect only meta attributes. Do not set allowBroken: recent Nixpkgs
+      # suppresses the broken problem (and meta.broken) when that flag is true.
       pkgs = import nixpkgs {
         localSystem = { inherit system; };
-        config = { allowBroken = true; allowUnsupportedSystem = true; allowUnfree = true; };
+        config = { allowBroken = false; allowUnsupportedSystem = false; allowUnfree = false; };
       };
       packages = import (root + "/default.nix") { inherit pkgs; };
       licenseName = license: if builtins.isString license then license

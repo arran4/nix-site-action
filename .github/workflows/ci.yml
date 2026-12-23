@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      download_preview:
+        description: Download rendered catalogue for manual inspection
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -57,8 +62,10 @@ jobs:
           bash catalogue.sh
           jq -e 'type == "array" and length > 0' receiver-public/packages.json
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.download_preview == true }}
         with:
           name: catalogue-preview
+          retention-days: 1
           path: |
             public
             empty-public
